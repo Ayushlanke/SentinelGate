@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Lock — Admin</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header>
+        <h1>🔒 Security Lock</h1>
+        <span id="statusBadge" class="badge">Locked</span>
+    </header>
+
+    <nav>
+        <button class="tab active" data-tab="dashboard">Dashboard</button>
+        <button class="tab" data-tab="cards">Cards</button>
+        <button class="tab" data-tab="rooms">Rooms</button>
+        <button class="tab" data-tab="logs">Logs</button>
+        <button class="tab" data-tab="settings">Settings</button>
+        <button class="tab" data-tab="system">System</button>
+    </nav>
+
+    <!-- DASHBOARD -->
+    <section id="dashboard" class="panel active">
+        <div class="grid">
+            <div class="card">
+                <div class="card-icon">🔐</div>
+                <div class="card-label">Status</div>
+                <div class="card-value" id="dLockStatus">—</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">📱</div>
+                <div class="card-label">BLE</div>
+                <div class="card-value" id="dBleStatus">—</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">💳</div>
+                <div class="card-label">Cards</div>
+                <div class="card-value" id="dCardCount">—</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">🏠</div>
+                <div class="card-label">Rooms</div>
+                <div class="card-value" id="dRoomCount">—</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">📋</div>
+                <div class="card-label">Logs</div>
+                <div class="card-value" id="dLogCount">—</div>
+            </div>
+            <div class="card">
+                <div class="card-icon">⏱️</div>
+                <div class="card-label">Uptime</div>
+                <div class="card-value" id="dUptime">—</div>
+            </div>
+        </div>
+        <div class="card wide">
+            <div class="card-label">Last Unlock</div>
+            <div class="card-value" id="dLastUnlock">None</div>
+        </div>
+        <div class="actions">
+            <button class="btn primary" onclick="apiPost('/api/unlock')">🔓 Unlock</button>
+            <button class="btn danger" onclick="apiPost('/api/lock')">🔒 Lock</button>
+        </div>
+    </section>
+
+    <!-- CARDS -->
+    <section id="cards" class="panel">
+        <div class="section-header">
+            <h2>NFC Cards</h2>
+            <button class="btn primary" onclick="startEnroll()">+ Enroll Card</button>
+        </div>
+        <div class="section-header" style="margin-top:1rem">
+            <h3>Add Card Manually</h3>
+        </div>
+        <div class="inline-form">
+            <input type="text" id="manualUID" placeholder="Card UID">
+            <input type="text" id="manualRoom" placeholder="Room">
+            <button class="btn primary" onclick="addCardManual()">Add</button>
+        </div>
+        <table id="cardTable">
+            <thead><tr><th>UID</th><th>Room</th><th>Added</th><th>Last Used</th><th>Actions</th></tr></thead>
+            <tbody id="cardBody"></tbody>
+        </table>
+    </section>
+
+    <!-- ROOMS -->
+    <section id="rooms" class="panel">
+        <div class="section-header">
+            <h2>Rooms</h2>
+        </div>
+        <div class="inline-form">
+            <input type="text" id="newRoom" placeholder="Room Number">
+            <button class="btn primary" onclick="addRoom()">Add Room</button>
+        </div>
+        <table id="roomTable">
+            <thead><tr><th>Room</th><th>Join Code</th><th>Actions</th></tr></thead>
+            <tbody id="roomBody"></tbody>
+        </table>
+    </section>
+
+    <!-- LOGS -->
+    <section id="logs" class="panel">
+        <div class="section-header">
+            <h2>Access Logs</h2>
+            <div>
+                <button class="btn secondary" onclick="exportLogs()">📥 Export CSV</button>
+                <button class="btn danger" onclick="clearLogs()">🗑 Clear</button>
+            </div>
+        </div>
+        <div class="filters">
+            <select id="filterMethod" onchange="loadLogs()">
+                <option value="">All Methods</option>
+                <option value="RFID">RFID</option>
+                <option value="BLE">BLE</option>
+                <option value="ADMIN">ADMIN</option>
+                <option value="BUTTON">BUTTON</option>
+            </select>
+            <select id="filterResult" onchange="loadLogs()">
+                <option value="">All Results</option>
+                <option value="GRANTED">Granted</option>
+                <option value="DENIED">Denied</option>
+                <option value="LOCKOUT">Lockout</option>
+                <option value="ENROLLED">Enrolled</option>
+            </select>
+        </div>
+        <table id="logTable">
+            <thead><tr><th>#</th><th>Time</th><th>Room</th><th>Method</th><th>Result</th><th>ID</th></tr></thead>
+            <tbody id="logBody"></tbody>
+        </table>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="settings" class="panel">
+        <h2>Settings</h2>
+        <p class="hint">All values are saved to device memory and persist across reboots.</p>
+        <div class="settings-grid">
+            <div class="setting">
+                <label>BLE Shared Secret</label>
+                <div class="secret-row">
+                    <input type="password" id="sSecret">
+                    <button class="btn-icon" onclick="toggleSecret()">👁</button>
+                </div>
+            </div>
+            <div class="setting">
+                <label>Unlock Duration (ms)</label>
+                <input type="number" id="sUnlockMs">
+            </div>
+            <div class="setting">
+                <label>Max Wrong Attempts</label>
+                <input type="number" id="sMaxAttempts">
+            </div>
+            <div class="setting">
+                <label>Lockout Duration (ms)</label>
+                <input type="number" id="sLockoutMs">
+            </div>
+            <div class="setting">
+                <label>Replay Window (ms)</label>
+                <input type="number" id="sReplayMs">
+            </div>
+            <div class="setting">
+                <label>Button Cooldown (ms)</label>
+                <input type="number" id="sBtnCooldownMs">
+            </div>
+            <div class="setting">
+                <label>Admin Mode Timeout (ms)</label>
+                <input type="number" id="sAdminTimeoutMs">
+            </div>
+            <div class="setting">
+                <label>Admin Client Grace (ms)</label>
+                <input type="number" id="sAdminGraceMs">
+            </div>
+            <div class="setting">
+                <label>Enrollment Timeout (ms)</label>
+                <input type="number" id="sEnrollTimeoutMs">
+            </div>
+            <div class="setting">
+                <label>Admin WiFi Password</label>
+                <input type="text" id="sAdminPw">
+            </div>
+        </div>
+        <button class="btn primary" onclick="saveSettings()">💾 Save All Settings</button>
+    </section>
+
+    <!-- SYSTEM -->
+    <section id="system" class="panel">
+        <h2>System</h2>
+        <div class="system-grid">
+            <div class="sys-card">
+                <h3>Backup</h3>
+                <p>Download all settings, cards, rooms as JSON.</p>
+                <button class="btn primary" onclick="downloadBackup()">📥 Download Backup</button>
+            </div>
+            <div class="sys-card">
+                <h3>Restore</h3>
+                <p>Upload a backup JSON file to restore.</p>
+                <input type="file" id="restoreFile" accept=".json">
+                <button class="btn primary" onclick="uploadRestore()">📤 Restore</button>
+            </div>
+            <div class="sys-card">
+                <h3>Restart</h3>
+                <p>Reboot the device. Admin mode will close.</p>
+                <button class="btn warning" onclick="restartDevice()">🔄 Restart</button>
+            </div>
+            <div class="sys-card danger-zone">
+                <h3>⚠️ Factory Reset</h3>
+                <p>Erase ALL data: cards, rooms, settings, logs.</p>
+                <button class="btn danger" onclick="factoryReset()">🗑 Factory Reset</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ENROLLMENT MODAL -->
+    <div id="enrollModal" class="modal hidden">
+        <div class="modal-overlay" onclick="cancelEnroll()"></div>
+        <div class="modal-box">
+            <div id="enrollWaiting">
+                <div class="modal-icon">💳</div>
+                <h3>Tap Card on Reader</h3>
+                <p id="enrollCountdown">Waiting...</p>
+                <div class="modal-actions">
+                    <button class="btn secondary" onclick="cancelEnroll()">Cancel</button>
+                </div>
+            </div>
+            <div id="enrollSuccess" class="hidden">
+                <div class="modal-icon">✅</div>
+                <h3 id="enrollScannedUID">—</h3>
+                <p>Card scanned! Enter room number:</p>
+                <input type="text" id="enrollRoom" placeholder="Room Number (e.g. 101)" autofocus>
+                <div class="modal-actions">
+                    <button class="btn secondary" onclick="cancelEnroll()">Cancel</button>
+                    <button class="btn primary" onclick="saveEnrolled()">Save Card</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
