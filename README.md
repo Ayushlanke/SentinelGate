@@ -1,8 +1,8 @@
-# SentinelGate — Offline BLE & NFC Smart Lock (Firmware)
+# SentinelGate — Most secure, Wifi BLE & NFC Smart Lock (Firmware)
 
 [![PlatformIO](https://img.shields.io/badge/PlatformIO-An%20open%20source%20ecosystem-orange.svg)](https://platformio.org/)
 
-An enterprise-grade, offline-first smart lock firmware developed for **Siddhivinayak Residential Society** to address building demand for high-durability, cloud-independent entrance control. 
+An enterprise-grade, smart lock firmware developed for **Siddhivinayak Residential Society** to address building demand for high-durability, cloud-independent entrance control. 
 
 This firmware orchestrates dual-relays (for redundancy), a PN532 NFC reader, an SH1106 OLED display, a hardware interrupt-driven exit button, and a BLE server to deliver a highly secure, reliable, and maintenance-free access control system.
 
